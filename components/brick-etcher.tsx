@@ -142,33 +142,6 @@ export function BrickEtcher({
           activeStrokeRef.current = null;
           p.redraw();
         };
-
-        p.touchStarted = () => {
-          if (!isOnFace(p.mouseX, p.mouseY)) return true;
-          activeStrokeRef.current = [normalizedPoint(p.mouseX, p.mouseY)];
-          p.redraw();
-          return false;
-        };
-
-        p.touchMoved = () => {
-          if (!activeStrokeRef.current || !isOnFace(p.mouseX, p.mouseY)) return false;
-          if (appendSpacedPoint(activeStrokeRef.current, normalizedPoint(p.mouseX, p.mouseY))) {
-            p.redraw();
-          }
-          return false;
-        };
-
-        p.touchEnded = () => {
-          if (!activeStrokeRef.current) return false;
-          if (isOnFace(p.mouseX, p.mouseY)) {
-            appendSpacedPoint(activeStrokeRef.current, normalizedPoint(p.mouseX, p.mouseY));
-          }
-          strokesRef.current.push(activeStrokeRef.current);
-          activeStrokeRef.current = null;
-          publish();
-          p.redraw();
-          return false;
-        };
       };
 
       p5Ref.current = new P5(sketch, hostRef.current);
