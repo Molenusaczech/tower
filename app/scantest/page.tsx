@@ -138,7 +138,7 @@ export default function ScannerPage() {
           torch: true,
           zoom: true,
           finder: true,
-          tracker: getTracker(),
+          tracker: getTracker()
         }}
         allowMultiple={true}
         scanDelay={2000}

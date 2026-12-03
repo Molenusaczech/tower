@@ -4,6 +4,7 @@ import { Suspense, use, useEffect, useState } from "react";
 import { getMine } from "./actions";
 import { BrickEtcher } from "@/components/brick-etcher";
 import { Mine } from "@/types/mine";
+import { UsernamePopup } from "@/components/username-popup";
 
 export default function DPage({
     params,
@@ -47,6 +48,7 @@ function MinePage({ params }: { params: Promise<{ id: number }> }) {
 
     return (
         <div className="flex min-h-full w-full min-w-0 justify-center px-3 py-4 sm:px-6">
+            <UsernamePopup />
             <BrickEtcher brickColor={mine.color} etchColor={mine.etch_color} id={id} />
         </div>
     )

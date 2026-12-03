@@ -1,3 +1,4 @@
+"use client";
 import { DeployButton } from "@/components/deploy-button";
 import { EnvVarWarning } from "@/components/env-var-warning";
 import { AuthButton } from "@/components/auth-button";
@@ -7,52 +8,43 @@ import { ConnectSupabaseSteps } from "@/components/tutorial/connect-supabase-ste
 import { SignUpUserSteps } from "@/components/tutorial/sign-up-user-steps";
 import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
-import { Suspense } from "react";
+import { useState } from "react";
+import QrScanner from "@/components/qr-scan";
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
+  const [invalidQrOpen, setInvalidQrOpen] = useState(false);
+
+  const handleScan = (data: string): void => {
+    if (/^https:\/\/t\.mole\.lol\/d\/[^/?#]+\/?$/i.test(data)) {
+      window.location.assign(data);
+      return;
+    }
+
+    setInvalidQrOpen(true);
+  };
+
   return (
     <main className="min-h-screen flex flex-col items-center">
       <div className="flex-1 w-full flex flex-col gap-20 items-center">
-        <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
-          <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
-            <div className="flex gap-5 items-center font-semibold">
-              <Link href={"/"}>Next.js Supabase Starter</Link>
-              <div className="flex items-center gap-2">
-                <DeployButton />
-              </div>
-            </div>
-            {!hasEnvVars ? (
-              <EnvVarWarning />
-            ) : (
-              <Suspense>
-                <AuthButton />
-              </Suspense>
-            )}
-          </div>
-        </nav>
-        <div className="flex-1 flex flex-col gap-20 max-w-5xl p-5">
-          <Hero />
-          <main className="flex-1 flex flex-col gap-6 px-4">
-            <h2 className="font-medium text-xl mb-4">Next steps</h2>
-            {hasEnvVars ? <SignUpUserSteps /> : <ConnectSupabaseSteps />}
-          </main>
-        </div>
-
-        <footer className="w-full flex items-center justify-center border-t mx-auto text-center text-xs gap-8 py-16">
-          <p>
-            Powered by{" "}
-            <a
-              href="https://supabase.com/?utm_source=create-next-app&utm_medium=template&utm_term=nextjs"
-              target="_blank"
-              className="font-bold hover:underline"
-              rel="noreferrer"
-            >
-              Supabase
-            </a>
-          </p>
-          <ThemeSwitcher />
-        </footer>
+        <QrScanner handleScan={handleScan} />
       </div>
+      {invalidQrOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <section
+            aria-labelledby="invalid-qr-title"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-lg border bg-background p-6 text-foreground shadow-lg"
+            role="dialog"
+          >
+            <h2 className="mb-2 text-lg font-semibold" id="invalid-qr-title">QR code not recognized</h2>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Scan a valid t.mole.lol mine link to continue.
+            </p>
+            <Button className="w-full" onClick={() => setInvalidQrOpen(false)}>Close</Button>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
