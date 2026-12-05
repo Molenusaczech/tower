@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type p5 from "p5";
 import { BrickEtching, Point } from "@/types/etching";
+import QrScanner from "@/components/qr-scan";
+import { Button } from "@/components/ui/button";
 
 type BrickEtcherProps = {
   brickColor: string;
@@ -37,18 +39,20 @@ export function BrickEtcher({
   const activeStrokeRef = useRef<Point[] | null>(null);
   const [json, setJson] = useState("");
   const [copied, setCopied] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const publish = useCallback(() => {
     const sketch: BrickEtching = {
       version: 1,
       brickColor,
       etchColor,
+      mineId: id,
       strokes: strokesRef.current,
     };
     const serialized = JSON.stringify(sketch);
     setJson(serialized);
     onSketchChange?.(sketch);
-  }, [brickColor, etchColor, onSketchChange]);
+  }, [brickColor, etchColor, id, onSketchChange]);
 
   useEffect(() => {
     let mounted = true;
@@ -168,16 +172,61 @@ export function BrickEtcher({
       brickColor,
       etchColor,
       strokes: [],
+      mineId: id
     } satisfies BrickEtching));
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
   };
 
+  const placeEtching = () => {
+    const sketch: BrickEtching = {
+      version: 1,
+      brickColor,
+      etchColor,
+      mineId: id,
+      strokes: strokesRef.current,
+    };
+
+    localStorage.setItem("brick-etching", JSON.stringify(sketch));
+    setScannerOpen(true);
+  };
+
   return (
-    <div
-      ref={hostRef}
-      className="mx-auto w-full min-w-0 max-w-[900px] touch-none overflow-hidden [&_canvas]:mx-auto [&_canvas]:block [&_canvas]:aspect-[9/5] [&_canvas]:h-auto [&_canvas]:max-w-full [&_canvas]:w-full"
-    />
+    <>
+      <div
+        ref={hostRef}
+        className="mx-auto w-full min-w-0 max-w-[900px] touch-none overflow-hidden [&_canvas]:mx-auto [&_canvas]:block [&_canvas]:aspect-[9/5] [&_canvas]:h-auto [&_canvas]:max-w-full [&_canvas]:w-full"
+      />
+      <Button className="mx-auto mt-4 block" onClick={placeEtching}>
+        Place etching
+      </Button>
+
+      {scannerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <section
+            aria-labelledby="etching-scanner-title"
+            aria-modal="true"
+            className="w-full max-w-2xl rounded-lg border bg-background p-4 text-foreground shadow-lg"
+            role="dialog"
+          >
+            <div className="mb-2 flex items-center justify-between gap-4">
+              <h2 className="text-lg font-semibold" id="etching-scanner-title">
+                Scan the QR Code next to the tower to place it
+              </h2>
+              <Button variant="ghost" onClick={() => setScannerOpen(false)}>
+                Close
+              </Button>
+            </div>
+            <QrScanner
+              handleScan={(value) => {
+                // TODO: Handle the scanned brick QR code.
+                console.log("Scanned QR code:", value);
+              }}
+            />
+          </section>
+        </div>
+      )}
+    </>
   );
 }
 

@@ -4,6 +4,7 @@ type BrickEtching = {
   version: 1;
   brickColor: string;
   etchColor: string;
+  mineId: number,
   strokes: Point[][];
 };
 
