@@ -47,7 +47,7 @@ function MinePage({ params }: { params: Promise<{ id: number }> }) {
     //return <pre>{JSON.stringify(mine, null, 2)}</pre>;
 
     return (
-        <div className="flex min-h-full w-full min-w-0 justify-center px-3 py-4 sm:px-6">
+        <div className="min-h-full w-full min-w-0 justify-center px-3 py-4 sm:px-6">
             <UsernamePopup />
             <BrickEtcher brickColor={mine.color} etchColor={mine.etch_color} id={id} />
         </div>

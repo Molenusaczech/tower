@@ -40,6 +40,7 @@ export function BrickEtcher({
   const [json, setJson] = useState("");
   const [copied, setCopied] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [invalidQr, setInvalidQr] = useState(false);
 
   const publish = useCallback(() => {
     const sketch: BrickEtching = {
@@ -197,7 +198,7 @@ export function BrickEtcher({
         ref={hostRef}
         className="mx-auto w-full min-w-0 max-w-[900px] touch-none overflow-hidden [&_canvas]:mx-auto [&_canvas]:block [&_canvas]:aspect-[9/5] [&_canvas]:h-auto [&_canvas]:max-w-full [&_canvas]:w-full"
       />
-      <Button className="mx-auto mt-4 block" onClick={placeEtching}>
+      <Button className="mx-auto mt-4 block w-full" onClick={placeEtching}>
         Place etching
       </Button>
 
@@ -213,14 +214,23 @@ export function BrickEtcher({
               <h2 className="text-lg font-semibold" id="etching-scanner-title">
                 Scan the QR Code next to the tower to place it
               </h2>
-              <Button variant="ghost" onClick={() => setScannerOpen(false)}>
+              <Button variant="ghost" onClick={() => {
+                setScannerOpen(false);
+                setInvalidQr(false);
+              }}>
                 Close
               </Button>
             </div>
+            {invalidQr && (
+              <p role="alert">QR code not recognized. Scan a valid t.mole.lol placement link.</p>
+            )}
             <QrScanner
               handleScan={(value) => {
-                // TODO: Handle the scanned brick QR code.
-                console.log("Scanned QR code:", value);
+                if (/^https:\/\/t\.mole\.lol\/p\/[^/?#]+\/?$/i.test(value)) {
+                  window.location.assign(value);
+                  return;
+                }
+                setInvalidQr(true);
               }}
             />
           </section>
