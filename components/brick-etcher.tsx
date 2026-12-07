@@ -88,7 +88,7 @@ export function BrickEtcher({
         p.draw = () => {
           const currentFace = face();
           p.clear();
-          p.background("#f5f1e8");
+          //p.background("#f5f1e8");
 
           p.fill(brickColor);
           p.rect(currentFace.x, currentFace.y, currentFace.width, currentFace.height, 5);

@@ -8,7 +8,9 @@ import type { BrickEtching, Point } from "@/types/etching";
 type Brick = { id: number; data: BrickEtching; created_by?: string };
 type Props = { towerId: number };
 type MappingPoint = [number, number];
-const DEFAULT_POINTS: MappingPoint[] = [[.1,.08],[.9,.08],[.9,.92],[.1,.92]];
+// Start with a centered 9:16 mapping quad, while retaining the full canvas
+// around it so operators can drag its corners into the black side bars.
+const DEFAULT_POINTS: MappingPoint[] = [[.21875,.08],[.78125,.08],[.78125,.92],[.21875,.92]];
 
 export default function TowerRenderer({ towerId }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -50,15 +52,22 @@ export default function TowerRenderer({ towerId }: Props) {
           p.stroke(color); p.strokeWeight(Math.max(2, p.width / 550));
           p.line(...mapped(face[0]+a[0]*face[2], face[1]+a[1]*face[3]), ...mapped(face[0]+b[0]*face[2], face[1]+b[1]*face[3]));
         };
-        p.setup = () => { p.createCanvas(hostRef.current!.clientWidth, hostRef.current!.clientHeight); p.pixelDensity(1); p.noLoop(); };
+        const canvasSize = () => ({ width: hostRef.current!.clientWidth, height: hostRef.current!.clientHeight });
+        p.setup = () => { const size = canvasSize(); p.createCanvas(size.width, size.height); p.pixelDensity(1); p.noLoop(); };
         p.draw = () => {
-          p.background("#080b10");
-          const list = bricksRef.current; const cols = Math.max(2, Math.ceil(Math.sqrt(list.length || 1) * 1.4)); const rows = Math.max(1, Math.ceil((list.length || 1) / cols));
+          p.background("#000000");
+          const list = bricksRef.current; 
+          //const cols = Math.max(2, Math.ceil(Math.sqrt(list.length || 1) * 1.4)); 
+          const cols = 4;
+          const rows = Math.max(1, Math.ceil((list.length || 1) / cols));
           const gapX = .008, gapY = .012;
           // BrickEtcher's face is 676×270, so preserve its ~2.5:1 ratio in
-          // actual canvas pixels (not just normalized coordinates).
+          // projected pixels, accounting for the mapping quad's dimensions.
           const brickW = (1-gapX*(cols+1))/cols;
-          const brickH = brickW * (p.width / p.height) * (270 / 676);
+          const [topLeft, topRight, bottomRight, bottomLeft] = pointsRef.current;
+          const mappedWidth = (Math.hypot((topRight[0]-topLeft[0])*p.width,(topRight[1]-topLeft[1])*p.height)+Math.hypot((bottomRight[0]-bottomLeft[0])*p.width,(bottomRight[1]-bottomLeft[1])*p.height))/2;
+          const mappedHeight = (Math.hypot((bottomLeft[0]-topLeft[0])*p.width,(bottomLeft[1]-topLeft[1])*p.height)+Math.hypot((bottomRight[0]-topRight[0])*p.width,(bottomRight[1]-topRight[1])*p.height))/2;
+          const brickH = brickW * (mappedWidth / mappedHeight) * (270 / 676);
           list.forEach((brick, i) => {
             const row = Math.floor(i/cols), col = i%cols; const offset = row%2 ? brickW*.35 : 0;
             const x = gapX + col*brickW + offset, y = 1-gapY-(row+1)*brickH-row*gapY;
@@ -74,12 +83,12 @@ export default function TowerRenderer({ towerId }: Props) {
         p.mousePressed = () => { if (!editRef.current) return; let best=-1, dist=28; pointsRef.current.forEach((_,i)=>{const [x,y]=point(i);const d=p.dist(p.mouseX,p.mouseY,x,y);if(d<dist){dist=d;best=i;}}); if(best>=0) (p as p5 & { draggingPoint?: number }).draggingPoint=best; };
         p.mouseDragged = () => { const s=p as p5 & {draggingPoint?:number}; if(s.draggingPoint===undefined)return; pointsRef.current[s.draggingPoint]=[p.constrain(p.mouseX/p.width,0,1),p.constrain(p.mouseY/p.height,0,1)];p.redraw(); };
         p.mouseReleased = () => { const s=p as p5 & {draggingPoint?:number}; if(s.draggingPoint!==undefined){localStorage.setItem(`tower-mapping-${towerId}`,JSON.stringify(pointsRef.current));delete s.draggingPoint;} };
-        const observer = new ResizeObserver(() => { if(hostRef.current && p.width!==hostRef.current.clientWidth){p.resizeCanvas(hostRef.current.clientWidth,hostRef.current.clientHeight);p.redraw();} }); observer.observe(hostRef.current!);
+        const observer = new ResizeObserver(() => { if(hostRef.current){const size=canvasSize();if(p.width!==size.width||p.height!==size.height){p.resizeCanvas(size.width,size.height);p.redraw();}} }); observer.observe(hostRef.current!);
       };
       p5Ref.current = new P5(sketch, hostRef.current);
     });
     return () => { mounted=false;p5Ref.current?.remove();p5Ref.current=null; };
   }, [towerId]);
 
-  return <div ref={hostRef} className="h-[calc(100vh-64px)] min-h-[360px] w-full [&_canvas]:block" />;
+  return <div ref={hostRef} className="h-screen w-full overflow-hidden bg-black [&_canvas]:block" />;
 }
