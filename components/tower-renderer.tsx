@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type p5 from "p5";
+import TowerQR from "./tower-qr";
 import { createClient } from "@/lib/supabase/client";
 import type { BrickEtching, Point } from "@/types/etching";
 
@@ -80,7 +81,7 @@ export default function TowerRenderer({ towerId }: Props) {
           if (editRef.current) { p.noFill(); p.stroke("#53d8ff"); p.strokeWeight(2); p.beginShape(); pointsRef.current.forEach((_,i)=>p.vertex(...point(i))); p.endShape(p.CLOSE); pointsRef.current.forEach((_,i)=>{p.fill("#53d8ff");p.circle(...point(i),18);}); }
         };
         p.keyPressed = () => { if (p.key?.toLowerCase()==="m") { editRef.current=!editRef.current; setMapping(editRef.current); p.redraw(); } };
-        p.mousePressed = () => { if (!editRef.current) return; let best=-1, dist=28; pointsRef.current.forEach((_,i)=>{const [x,y]=point(i);const d=p.dist(p.mouseX,p.mouseY,x,y);if(d<dist){dist=d;best=i;}}); if(best>=0) (p as p5 & { draggingPoint?: number }).draggingPoint=best; };
+        p.mousePressed = (event: MouseEvent) => { if (!editRef.current || !(event.target instanceof HTMLCanvasElement)) return; let best=-1, dist=28; pointsRef.current.forEach((_,i)=>{const [x,y]=point(i);const d=p.dist(p.mouseX,p.mouseY,x,y);if(d<dist){dist=d;best=i;}}); if(best>=0) (p as p5 & { draggingPoint?: number }).draggingPoint=best; };
         p.mouseDragged = () => { const s=p as p5 & {draggingPoint?:number}; if(s.draggingPoint===undefined)return; pointsRef.current[s.draggingPoint]=[p.constrain(p.mouseX/p.width,0,1),p.constrain(p.mouseY/p.height,0,1)];p.redraw(); };
         p.mouseReleased = () => { const s=p as p5 & {draggingPoint?:number}; if(s.draggingPoint!==undefined){localStorage.setItem(`tower-mapping-${towerId}`,JSON.stringify(pointsRef.current));delete s.draggingPoint;} };
         const observer = new ResizeObserver(() => { if(hostRef.current){const size=canvasSize();if(p.width!==size.width||p.height!==size.height){p.resizeCanvas(size.width,size.height);p.redraw();}} }); observer.observe(hostRef.current!);
@@ -90,5 +91,8 @@ export default function TowerRenderer({ towerId }: Props) {
     return () => { mounted=false;p5Ref.current?.remove();p5Ref.current=null; };
   }, [towerId]);
 
-  return <div ref={hostRef} className="h-screen w-full overflow-hidden bg-black [&_canvas]:block" />;
+  return <div className="relative h-screen w-full overflow-hidden bg-black">
+    <div ref={hostRef} className="h-full w-full [&_canvas]:block" />
+    <TowerQR key={towerId} towerId={towerId} editing={mapping} />
+  </div>;
 }
