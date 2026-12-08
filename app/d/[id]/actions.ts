@@ -13,6 +13,15 @@ function parseId(value: unknown): number | null {
   return null;
 }
 
+function isCoordinate(value: unknown): boolean {
+  return typeof value === "number" && value >= 0 && value <= 1;
+}
+
+function isPoint(value: unknown): boolean {
+  return Array.isArray(value) && value.length === 2 &&
+    isCoordinate(value[0]) && isCoordinate(value[1]);
+}
+
 export async function submitBrick(
   etchingValue: unknown,
   towerIdValue: unknown,
@@ -29,11 +38,28 @@ export async function submitBrick(
   const towerId = parseId(towerIdValue);
   if (towerId === null) return { error: "The tower ID is invalid." };
 
+  const { strokes } = etchingData;
+  if (!Array.isArray(strokes) || !strokes.every(
+    (stroke) => Array.isArray(stroke) && stroke.every(isPoint),
+  )) {
+    return { error: "Each stroke must contain [x, y] points with coordinates between 0 and 1." };
+  }
+
   const createdBy = typeof usernameValue === "string" && usernameValue.trim()
     ? usernameValue.trim().slice(0, 100)
     : "Anonymous";
   const etching = { ...etchingData, mineId };
   const supabase = createAdminClient();
+  const { data: mine, error: mineError } = await supabase.from("mines")
+    .select("color, etch_color")
+    .eq("id", mineId)
+    .maybeSingle();
+  if (mineError) return { error: mineError.message };
+  if (!mine) return { error: "The mine does not exist." };
+  if (etchingData.brickColor !== mine.color || etchingData.etchColor !== mine.etch_color) {
+    return { error: "The brick and etching colors must match the mine." };
+  }
+
   const { error } = await supabase.from("bricks").insert({
     data: etching,
     mine_id: mineId,
