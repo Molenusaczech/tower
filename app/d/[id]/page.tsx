@@ -5,6 +5,7 @@ import { getMine } from "./actions";
 import { BrickEtcher } from "@/components/brick-etcher";
 import { Mine } from "@/types/mine";
 import { UsernamePopup } from "@/components/username-popup";
+import Link from "next/link";
 
 export default function DPage({
     params,
@@ -22,7 +23,7 @@ function MinePage({ params }: { params: Promise<{ id: number }> }) {
     const { id } = use(params);
     const [mine, setMine] = useState<Mine | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [loading, setLoading] = useState<Boolean>(true);
+    const [loading, setLoading] = useState<boolean>(true);
 
     useEffect(() => {
         let cancelled = false;
