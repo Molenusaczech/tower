@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { submitBrick } from "@/app/d/[id]/actions";
 
 export default function PlaceBrickClient({ id }: { id: string }) {
+  const router = useRouter();
+  const [placed, setPlaced] = useState(false);
   const started = useRef(false);
   const [status, setStatus] = useState("Checking for an etching to place…");
 
@@ -13,7 +17,7 @@ export default function PlaceBrickClient({ id }: { id: string }) {
 
     const storedEtching = localStorage.getItem("brick-etching");
     if (!storedEtching) {
-      setStatus("No etching is waiting to be placed.");
+      router.replace("/");
       return;
     }
 
@@ -38,14 +42,20 @@ export default function PlaceBrickClient({ id }: { id: string }) {
         localStorage.removeItem("brick-etching");
       }
       setStatus("Etching placed successfully.");
+      setPlaced(true);
     }).catch((error: unknown) => {
       setStatus(error instanceof Error ? error.message : "Could not place the etching.");
     });
-  }, [id]);
+  }, [id, router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6">
       <p role="status" className="text-center text-lg">{status}</p>
+      {placed && (
+        <Link href="/" className="rounded border border-current px-4 py-2 hover:underline">
+          Return to homepage
+        </Link>
+      )}
     </main>
   );
 }

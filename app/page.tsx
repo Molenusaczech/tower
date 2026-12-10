@@ -26,7 +26,11 @@ export default function Home() {
 
   return (
     <main className="min-h-screen flex flex-col items-center">
-      <div className="flex-1 w-full flex flex-col gap-20 items-center">
+      <div className="flex-1 w-full flex flex-col gap-4 items-center">
+        <p className="max-w-md px-4 pt-6 text-center text-lg">
+          Look for QR codes printed on sheets of paper around the exhibition hall.
+          Scan one with the camera below to get a stone.
+        </p>
         <QrScanner handleScan={handleScan} />
       </div>
       {invalidQrOpen && (
